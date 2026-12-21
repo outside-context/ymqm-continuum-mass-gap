@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Hphys}{\mathcal{H}_{\mathrm{phys}}}
+\newcommand{\Arem}{A_{\mathrm{rem}}}
+\newcommand{\Ran}{\operatorname{Ran}}
+\newcommand{\Dom}{\operatorname{Dom}}
+\newcommand{\Tr}{\operatorname{Tr}}
+
+\title{\textbf{Certified Spectral Ordering and Mass Gap for Untruncated Two-Matrix Bosonic $\mathrm{SU}(2)$ Yang--Mills Quantum Mechanics}}
+\author{Whetstone Math}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove a rigorous, computer-assisted eigenvalue-counting, $\mathrm{SO}(2)$ symmetry-ordering, and mass-gap theorem for the untruncated two-matrix bosonic $\mathrm{SU}(2)$ Yang--Mills quantum-mechanical Hamiltonian
+\[
+H = \frac{1}{2}\big(-\Delta_x - \Delta_y + |x \times y|^2\big)
+\qquad\text{on}\qquad
+\Hphys = L^2(\R^3 \times \R^3)^{\mathrm{SO}(3)}.
+\]
+Although the low-lying numerical spectrum and parity/charge degeneracy pattern of this model have been computed variationally—most recently to high precision by Trzetrzelewski (2025)—noncompact classical flat directions $x \times y = 0$ prevent finite-dimensional variational diagonalization from certifying completeness or lower bounds on excited states. We bridge this gap by combining an explicit transverse-confinement lower bound $H \succeq \frac{1}{2}\sqrt{2N+4} - \frac{1}{2}I$ (in terms of the six-dimensional harmonic-oscillator number operator $N$) with Bazley--Fox intermediate lower Hamiltonians. Setting $D = 4(I - P_{40})$ yields $\Arem := H - D \succeq (\sqrt{22} - \tfrac{9}{2})I \succ 0$ on $\Hphys$, immediately excluding all $\mathrm{SO}(2)$ angular-momentum sectors $|m| \ge 42$ below energy $4$. Using the exact pure-integer $\mathfrak{sp}(4,\R)$ action on the dense finite-particle $\mathrm{SO}(3)$-singlet subspace (quartic bandwidth $\Delta N \le 4$), the bounded self-adjoint finite-rank perturbation of $4I$, $L_R = D + T G^{-1} T^* \preceq H$ ($T = \Arem P_R$), equals $4I$ on $\Ran(I - P_{R+4})$, yielding computable finite-dimensional two-sided Sylvester-inertia count bounds below $4$ that determine exact spectral counts wherever the bounds coincide or symmetry ordering closes them. Certifying all $21$ nonnegative sectors $m \in \{0, 2, \dots, 40\}$ via sound Arb interval $LDL^T$ inertia at $100$-decimal-digit working precision with symmetric diagonal pivoting (zero floating-point eigensolvers) and matching Rayleigh--Ritz upper counts on $m = 0, \pm 2$, we prove that $\Hphys$ has exactly four eigenvalues (counted with multiplicity) strictly below $19/5 = 3.80$:
+\begin{align*}
+E_0 &\in [2.1107035522,\, 2.1107035525]\;(m=0), \\
+E_1 = E_2 &\in [3.3548528829,\, 3.3548528991]\;(m=\pm 2), \\
+E_3 &\in [3.6067809844,\, 3.6067811308]\;(m=0), \qquad E_4 > \frac{19}{5},
+\end{align*}
+and hence the certified physical mass gap $\Delta_{\mathrm{phys}} = E_1 - E_0 \in [1.2441493304,\, 1.2441493469]$ (enclosure width $1.65 \times 10^{-8}$). A companion zero-dependency Lean~4 (\texttt{v4.36.0}) package independently verifies $15$ narrow arithmetic/combinatorial helper lemmas (cleared-denominator confinement thresholds, $\mathfrak{sp}(4,\R)$ degree/charge/dimension identities, integer-ring Bazley monotonicity algebra, and scaled-integer arithmetic on the externally Arb-certified rational endpoints).
+\end{abstract}
+
+\section{Introduction}
+
+The two-matrix bosonic $\mathrm{SU}(2)$ Yang--Mills (or reduced quantum-membrane) Hamiltonian—introduced in Hoppe's membrane quantization~\cite{Hoppe1982} and analyzed in early reduced-gauge-theory studies~\cite{Luscher1983,Simon1983,Badalian1984}—governs two color vectors $x, y \in \R^3 \cong \mathfrak{su}(2)$ transforming simultaneously under the adjoint $\mathrm{SO}(3)$ gauge action $(x,y) \mapsto (Rx, Ry)$. After fixing the coupling to unity, the physical operator is the Friedrichs realization of
+\begin{equation}\label{eq:H-def}
+H = \frac{1}{2}\big(-\Delta_x - \Delta_y + |x \times y|^2\big)
+\qquad\text{on}\qquad
+\Hphys = L^2(\R^3 \times \R^3)^{\mathrm{SO}(3)}.
+\end{equation}
+Throughout this paper, ``untruncated'' or ``continuum'' refers to the full infinite-dimensional quantum-mechanical operator~\eqref{eq:H-def} on $L^2(\R^6)^{\mathrm{SO}(3)}$, as opposed to finite-basis matrix truncations—not to a continuum limit of a $3+1\mathrm{D}$ spatially extended gauge theory.
+
+Classically, $V(x,y) = \frac{1}{2}|x \times y|^2$ vanishes along the noncompact flat valleys $x \times y = 0$. Simon~\cite{Simon1983} proved via Fefferman--Phong estimates that transverse quantum fluctuations nonetheless render the spectrum of $H$ purely discrete. Subsequent literature falls into two strands: direct studies of this exact $d=N=2$ bosonic singlet Hamiltonian~\cite{Hoppe1982,Badalian1984,AtaiHoppeHynekLangmann2013,HubenerSekinoEisert2015,Hynek2015,Hoppe2023,Trzetrzelewski2025}, and broader matrix-model, supersymmetric, and bootstrap frameworks~\cite{Wosiek2002a,GarciaDelMoral2006,Trzetrzelewski2007,BoultonGarciaDelMoralRestuccia2010,HanHartnollKruthoff2020}. In particular:
+\begin{itemize}
+\item H\"ubener, Sekino, and Eisert~\cite{HubenerSekinoEisert2015} formulated the same $d=N=2$ singlet model ($4H_{\mathrm{HSE}} = 2H$), identified the conserved even $\mathrm{SO}(2)$ angular charge, and computed the numerical low-lying spectrum ($E_0^{\mathrm{HSE}} \approx 1.05535 \leftrightarrow 2.11070$).
+\item Atai, Hoppe, Hynek, and Langmann~\cite{AtaiHoppeHynekLangmann2013}, Hynek~\cite{Hynek2015}, and Hoppe~\cite{Hoppe2023} developed variational and Laguerre--Legendre oscillator-basis bounds for the ground state (including the Gaussian benchmark $9/4$ in our normalization).
+\item Garc\'ia del Moral et al.~\cite{GarciaDelMoral2006} and Boulton--Garc\'ia del Moral--Restuccia~\cite{BoultonGarciaDelMoralRestuccia2010} derived transverse-oscillator operator lower bounds and spectral properties for membrane/Yang--Mills Hamiltonians (noting that lower bounds on individual levels alone cannot be subtracted to yield a lower bound on $E_1 - E_0$ without a matching upper bound on $E_0$).
+\item Most directly, Trzetrzelewski~\cite{Trzetrzelewski2025} studied precisely $H_{\mathrm{T}} = p_x^2 + p_y^2 + |x\times y|^2 = 2H$, reporting high-precision variational cut-Fock eigenvalues, the exact $m \leftrightarrow -m$ parity pairing, and the unpaired $m=0$ excitation (Table~\ref{tab:comparison}). While these numerical studies already identified the physical ordering $E_0 < E_1 = E_2 < E_3$, our contribution is rigorous two-sided certification of that ordering and complete all-sector counting below $19/5$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Normalization comparison against prior numerical studies of the $d=N=2$ bosonic $\mathrm{SU}(2)$ singlet Hamiltonian ($H_{\mathrm{T}} = 2H$ in~\cite{Trzetrzelewski2025}; $H_{\mathrm{HSE}} = \tfrac{1}{2}H$ in~\cite{HubenerSekinoEisert2015}). Prior works establish variational estimates or convergence indicators (quoted floating-point Ritz numbers are not automatically outward-rounded upper bounds); Theorem~\ref{thm:main} certifies rigorous two-sided untruncated enclosures and complete all-sector counting below $19/5$.}
+\label{tab:comparison}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Level & Sector & Prior numerical (norm.\ to $H$) & Certified here (Thm.~\ref{thm:main}) \\
+\midrule
+$E_0$ & $m=0$ & $2.110703552294808$ ($K{=}80$~\cite{Trzetrzelewski2025}); $2.11070\ldots$~\cite{HubenerSekinoEisert2015} & $[2.1107035522,\, 2.1107035525]$ \\
+$E_1{=}E_2$ & $m=\pm 2$ & $3.35485321$ ($K{=}40$~\cite{Trzetrzelewski2025}) & $[3.3548528829,\, 3.3548528991]$ \\
+$E_3$ & $m=0$ & $3.606781130588557^\dagger$ ($K{=}80$~\cite{Trzetrzelewski2025}) & $[3.6067809844,\, 3.6067811308]$ \\
+$E_4$ & all $m\in 2\Z$ & $4.489470515$ ($K{=}40$, $m{=}\pm 4$~\cite{Trzetrzelewski2025}) & $> 19/5 = 3.80$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\raggedright\scriptsize
+$^\dagger$Exact-arithmetic recomputation of the $K=80$, $m=0$ Ritz matrix gives $3.606781130588206\ldots$, differing in the 12th decimal digit from the nonorthogonal floating-point value quoted in~\cite{Trzetrzelewski2025} and illustrating why certified interval enclosures are needed for guaranteed bounds.
+\end{table}
+
+Variational convergence across finite cutoffs, however, is not a mathematical proof of completeness: it yields only approximate upper bounds and cannot rigorously exclude missed eigenvalues in unexamined angular-momentum sectors or flat-direction escape channels. Our contribution is \emph{rigorous two-sided continuum certification} of the low-lying spectrum, its symmetry ordering, and complete all-sector exclusion below $19/5 = 3.80$, using an explicit oscillator-number confinement bound (Theorem~\ref{thm:confinement}), Bazley--Fox intermediate lower Hamiltonians~\cite{Bazley1959,BazleyFox1961} (Theorem~\ref{thm:bazley}), and sound Arb interval $LDL^T$ Sylvester inertia at $100$-digit working precision (Theorem~\ref{thm:main}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig1_ymqm_spectrum.pdf}
+\caption{(a)~Certified spectrum of untruncated two-matrix bosonic $\mathrm{SU}(2)$ Yang--Mills quantum mechanics across $\mathrm{SO}(2)$ sectors $m \in 2\Z$, showing the strict ordering $E_0 < E_1 = E_2 < E_3 < 19/5 < E_4$, analytic Gaussian upper bounds ($9/4, 15/4$), and the certified physical mass gap $\Delta_{\mathrm{phys}} \in [1.2441493304, 1.2441493469]$. The shaded region $E > 19/5$ lies above the certified lower wall $E_4 > 19/5$ and is not certified empty. (b)~Analytic confinement bound $\frac{1}{2}\sqrt{2N+4}-\frac{1}{2}$ versus total 6D oscillator degree $N$, with the step-function tail operator $D = 4(I - P_{40})$ showing strict global positivity $\Arem = H - D \succeq (\sqrt{22}-\frac{9}{2})I \succ 0$.}
+\label{fig:overview}
+\end{figure}
+
+\section{Analytic Confinement and Global Positivity}
+
+Let $p^2 = -\Delta_x - \Delta_y$ and $r^2 = |x|^2 + |y|^2$ on $\R^6 = \R^3 \times \R^3$, and define the six-dimensional harmonic-oscillator number operator $N = \frac{1}{2}(p^2 + r^2 - 6)$, which is essentially self-adjoint on $C_c^\infty(\R^6)$ with spectrum $\N$. Because $V(x,y) = \frac{1}{2}|x\times y|^2 \ge 0$ is smooth and locally bounded, the differential expression~\eqref{eq:H-def} is essentially self-adjoint on $C_c^\infty(\R^6)$ by Kato's theorem~\cite{Kato1972,ReedSimonII}, and its unique self-adjoint closure $H$ coincides with its Friedrichs extension and preserves the closed subspace $\Hphys$.
+
+\begin{theorem}[Analytic Confinement Bound]\label{thm:confinement}
+As quadratic forms on the form domain $Q(H) \subset L^2(\R^6)$ (and hence on $\Hphys$),
+\begin{equation}\label{eq:confinement}
+H \succeq \frac{p^2}{4} + \frac{r}{2}
+\qquad\text{and}\qquad
+H \succeq \frac{1}{2}\sqrt{2N + 4} - \frac{1}{2}I.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+For any fixed nonzero $y \in \R^3$, decompose $x = x_\parallel + x_\perp$ with $x_\perp \in y^\perp \cong \R^2$. Then $|x \times y|^2 = |y|^2 |x_\perp|^2$, and the two-dimensional harmonic oscillator $-\Delta_{x_\perp} + |y|^2 |x_\perp|^2$ has ground-state energy $2|y|$. Integrating over $y$ for any $u \in C_c^\infty(\R^6)$ yields
+\[
+\frac{1}{4}\langle u, (-\Delta_x + |x \times y|^2) u\rangle \ge \frac{1}{2}\langle u, |y| u\rangle,
+\qquad
+\frac{1}{4}\langle u, (-\Delta_y + |x \times y|^2) u\rangle \ge \frac{1}{2}\langle u, |x| u\rangle.
+\]
+Adding $\frac{1}{4}\langle u, p^2 u\rangle$ and using $|x| + |y| \ge \sqrt{|x|^2 + |y|^2} = r$ gives $\langle u, H u\rangle \ge \langle u, (\frac{1}{4}p^2 + \frac{1}{2}r) u\rangle$, which extends by form closure to $Q(H)$.
+
+Now let $f(r) = \sqrt{1 + r^2}$ and let $K$ denote the unique self-adjoint closure of the nonnegative differential expression $K_0 = \frac{1}{4}p^2 + \frac{1}{2}f(r)$ initially defined on the operator core $C_c^\infty(\R^6)$~\cite{Kato1972,ReedSimonII}. Since $f(r) \le 1 + r$, we have $H + \frac{1}{2}I \succeq K$ in the form sense. For every $u \in C_c^\infty(\R^6)$, integrating by parts gives $\{p^2, f\} = 2\sum_{j=1}^6 p_j f p_j - \Delta f$ and hence
+\[
+\|K_0 u\|^2 = \langle u, K_0^2 u\rangle = \frac{1}{16}\|p^2 u\|^2 + \frac{1}{4}\langle u, (1+r^2)u\rangle + \frac{1}{8}\langle u, \{p^2, f\} u\rangle.
+\]
+In six dimensions, $f(r) \ge 1$ and $\Delta f(r) = f''(r) + \frac{5}{r}f'(r) = (1+r^2)^{-3/2} + 5(1+r^2)^{-1/2} \le 6$. Dropping $\frac{1}{16}\|p^2 u\|^2 \ge 0$ therefore yields
+\[
+\|K_0 u\|^2 \ge \frac{1}{4}\langle u, (1 + r^2) u\rangle + \frac{1}{8}\langle u, (2p^2 - 6) u\rangle
+= \frac{1}{4}\langle u, (p^2 + r^2 - 2) u\rangle = \left\langle u, \frac{2N + 4}{4}\, u\right\rangle.
+\]
+Because $C_c^\infty(\R^6)$ is an operator core for $K$, graph-norm approximation extends this bound to all $u \in \Dom(K)$: we obtain $\Dom(K) \subseteq Q(2N+4)$ and the closed-form ordering $K^2 \succeq \frac{1}{4}(2N+4) \succeq I$. By the unbounded-operator L\"owner--Heinz theorem (operator monotonicity of the square root for positive self-adjoint operators), $K \succeq \frac{1}{2}\sqrt{2N+4}$ in the form sense, whence $H \succeq K - \frac{1}{2}I \succeq \frac{1}{2}\sqrt{2N+4} - \frac{1}{2}I$.
+\end{proof}
+
+\begin{corollary}[Global Strict Positivity and Analytic Sector Exclusion]\label{cor:tail}
+Let $P_{40} := \mathbf{1}_{N \le 40}$ be the spectral projection onto oscillator degrees $N \le 40$, and set $D := 4(I - P_{40})$ and $\Arem := H - D$. Because $D$ commutes with $N$, Theorem~\ref{thm:confinement} gives on $\Hphys$ (where $N$ is even, so $N > 40 \iff N \ge 42$):
+\begin{align*}
+\Arem = H - 4(I - P_{40})
+&\succeq \left(\tfrac{1}{2}\sqrt{2N+4} - \tfrac{1}{2}I\right) - 4(I - P_{40}) \\
+&\succeq \min\!\left(\tfrac{1}{2},\,\sqrt{22} - \tfrac{9}{2}\right) I
+= \left(\sqrt{22} - \tfrac{9}{2}\right) I \succ 0.
+\end{align*}
+Moreover, in any $\mathrm{SO}(2)$ angular-momentum sector $m \in 2\Z$ with $|m| \ge 42$, every state satisfies $N \ge |m| \ge 42$, so $H|_{\Hphys^{(m)}} \succeq (\sqrt{22} - \frac{1}{2})I > 4I$.
+\end{corollary}
+
+\section{Exact \texorpdfstring{$\mathfrak{sp}(4,\R)$}{sp(4,R)} Reduction and Bazley--Schur Closure}
+
+Introduce standard 3D creation/annihilation operators $a_k^\dagger, a_k$ (for $x_k$) and $b_k^\dagger, b_k$ (for $y_k$), and pass to the circular combinations $u^\dagger = (a^\dagger + i b^\dagger)/\sqrt{2}$ (charge $+1$) and $v^\dagger = (a^\dagger - i b^\dagger)/\sqrt{2}$ (charge $-1$) under the $\mathrm{SO}(2)$ rotation mixing $(x, y)$. By Weyl's First Fundamental Theorem for $\mathrm{SO}(3)$ acting on $\C^3 \oplus \C^3$, the $\mathrm{SO}(3)$-invariant polynomial algebra is freely generated by
+\[
+A^\dagger = u^\dagger \cdot u^\dagger\;(m=+2),
+\qquad
+B^\dagger = v^\dagger \cdot v^\dagger\;(m=-2),
+\qquad
+C^\dagger = u^\dagger \cdot v^\dagger\;(m=0).
+\]
+Consequently, the monomials $|a, b, c\rangle := (A^\dagger)^a (B^\dagger)^b (C^\dagger)^c |0\rangle$ ($a, b, c \in \N$) form a basis of the dense finite-particle $\mathrm{SO}(3)$-invariant polynomial subspace $\mathcal{D}_{\mathrm{phys}} \subset \Hphys$, with even oscillator degree $N = 2(a + b + c)$ and $\mathrm{SO}(2)$ charge $m = 2(a - b) \in 2\Z$.
+
+\begin{proposition}[Pure-Integer $\mathfrak{sp}(4,\R)$ Action and Quartic Bandwidth]\label{prop:sp4}
+Let $A = u\cdot u$, $B = v\cdot v$, $C = u\cdot v$, $Q_+ = u^\dagger\cdot v$, and $Q_- = v^\dagger\cdot u$. On $\mathcal{D}_{\mathrm{phys}}$,
+\begin{align*}
+Q_+|a,b,c\rangle &= 2b|a,b{-}1,c{+}1\rangle + c|a{+}1,b,c{-}1\rangle, \\
+Q_-|a,b,c\rangle &= 2a|a{-}1,b,c{+}1\rangle + c|a,b{+}1,c{-}1\rangle, \\
+A|a,b,c\rangle &= 2a(2a{+}2c{+}1)|a{-}1,b,c\rangle + c(c{-}1)|a,b{+}1,c{-}2\rangle, \\
+B|a,b,c\rangle &= 2b(2b{+}2c{+}1)|a,b{-}1,c\rangle + c(c{-}1)|a{+}1,b,c{-}2\rangle, \\
+C|a,b,c\rangle &= 4ab|a{-}1,b{-}1,c{+}1\rangle + c(2a{+}2b{+}c{+}2)|a,b,c{-}1\rangle.
+\end{align*}
+In terms of $X = u + v^\dagger$ and $X^\dagger = u^\dagger + v$ (which satisfy $[X_j, X_k] = [X_j, X_k^\dagger] = 0$),
+\[
+H = \frac{1}{2}(N+3) - \frac{1}{2}(C + C^\dagger)
+  + \frac{1}{8}\Big[(N+3+C^\dagger+C)^2 - (A^\dagger + B + 2Q_+)(A + B^\dagger + 2Q_-)\Big].
+\]
+In particular: (i)~$H$ preserves each $\mathrm{SO}(2)$ sector $m = 2q$; (ii)~the unitary reflection $(x,y)\mapsto(x,-y)$ swaps $A^\dagger \leftrightarrow B^\dagger$ and yields exact unitary equivalence $H|_{\Hphys^{(m)}} \cong H|_{\Hphys^{(-m)}}$; (iii)~every nonzero matrix element satisfies $|\Delta N| \le 4$, so $H P_R \subseteq \Ran P_{R+4}$ for every $R \in 2\N$; and (iv)~the Gaussian trial states $|0,0,0\rangle$ ($m=0$, norm squared $1$) and $|1,0,0\rangle$ ($m=+2$, norm squared $6$) have exact Rayleigh quotients $9/4$ and $15/4$, respectively.
+\end{proposition}
+
+\begin{proof}
+In the Bargmann representation $(u_k, v_k) \mapsto (\partial_{u_k^\dagger}, \partial_{v_k^\dagger})$, differentiating $(A^\dagger)^a (B^\dagger)^b (C^\dagger)^c$ by the product rule yields $Q_+|a,b,c\rangle = 2b|a,b{-}1,c{+}1\rangle + c|a{+}1,b,c{-}1\rangle$, $A|a,b,c\rangle = 2a(2a{+}2c{+}1)|a{-}1,b,c\rangle + c(c{-}1)|a,b{+}1,c{-}2\rangle$ (using $\nabla_{u^\dagger}^2 (u^\dagger\cdot u^\dagger)^a = 2a(2a+1)(u^\dagger\cdot u^\dagger)^{a-1}$ in $\R^3$ and $u^\dagger\cdot\nabla_{u^\dagger} = 2a+c$), and analogously for $Q_-, B, C$. Because $x_k = (a_k + a_k^\dagger)/\sqrt{2}$ and $y_k = (b_k + b_k^\dagger)/\sqrt{2}$, the complex vector $Z_k := x_k + i y_k$ satisfies $Z_k = u_k^\dagger + v_k = X_k^\dagger$ and $\bar{Z}_k = u_k + v_k^\dagger = X_k$. Hence
+\[
+|x \times y|^2 = \frac{1}{4}\big[(Z \cdot \bar{Z})^2 - (Z \cdot Z)(\bar{Z} \cdot \bar{Z})\big]
+= \frac{1}{4}\big[(X^\dagger \cdot X)^2 - (X^\dagger \cdot X^\dagger)(X \cdot X)\big],
+\]
+where $X^\dagger \cdot X = N + 3 + C^\dagger + C$, $X^\dagger \cdot X^\dagger = A^\dagger + B + 2Q_+$, and $X \cdot X = A + B^\dagger + 2Q_-$, while the kinetic term is $\frac{1}{2}(p_x^2 + p_y^2) = \frac{1}{2}(N + 3) - \frac{1}{2}(C + C^\dagger)$ since $a_k^2 + b_k^2 = 2u_k v_k = 2C$. Dividing $|x\times y|^2$ by $2$ gives the stated formula for $H$. Properties (i)--(iii) follow by summing the $(\Delta K, \Delta q)$ weights of each generator; for (iv), $H_{\mathrm{kin}}|0,0,0\rangle = \frac{3}{2}|0,0,0\rangle - \frac{1}{2}|0,0,1\rangle$ and $V|0,0,0\rangle$ has inner product $\frac{1}{8}(12 - 6) = \frac{3}{4}$, giving $\langle H\rangle = \frac{9}{4}$, while $\langle 1,0,0|1,0,0\rangle = \langle 0,0,0|A|1,0,0\rangle = 6$ and $\langle 1,0,0|H|1,0,0\rangle = 15 + \frac{1}{8}(180 - 120) = \frac{45}{2}$, giving $\langle H\rangle / 6 = \frac{15}{4}$.
+
+Finally, because $N = 2(a+b+c)$ is self-adjoint, basis states with different shells $K = a+b+c$ or different charges $m = 2(a-b)$ are orthogonal. Within each fixed $(K, m)$ shell, the Gram matrix $S_{(a,b,c),(a',b',c')} = \langle a,b,c|a',b',c'\rangle$ is uniquely determined by the initial condition $\langle 0,0,0|0,0,0\rangle = 1$ and the three adjoint recursions $\langle a,b,c|a',b',c'\rangle = \langle a{-}1,b,c|A|a',b',c'\rangle$ ($a>0$), $\langle a,b{-}1,c|B|a',b',c'\rangle$ ($b>0$), and $\langle a,b,c{-}1|C|a',b',c'\rangle$ ($c>0$).
+\end{proof}
+
+\begin{theorem}[Finite-Rank Perturbation Bazley--Schur Closure]\label{thm:bazley}
+Fix an even cutoff $R \ge 40$ and an $\mathrm{SO}(2)$ sector $m = 2q$ ($0 \le q \le 20$). Let $P_R = \mathbf{1}_{N \le R}$ on $\Hphys^{(m)}$. Because $\Ran P_R \subset \mathcal{D}_{\mathrm{phys}} \subset \Dom(H)$, the finite-rank operator $T := \Arem P_R : \Ran P_R \to \Ran P_{R+4}$ is bounded, and $G := P_R \Arem P_R|_{\Ran P_R}$ is strictly positive definite by Corollary~\ref{cor:tail}. Define the bounded self-adjoint Bazley--Fox lower Hamiltonian~\cite{Bazley1959,BazleyFox1961}
+\begin{equation}\label{eq:LR-def}
+L_R := D + T G^{-1} T^*,
+\end{equation}
+which is a finite-rank perturbation of $4I$ (since $L_R - 4I = -4P_{40} + T G^{-1} T^*$ has finite rank). Then:
+\begin{enumerate}
+\item $L_R \preceq H$ in the form sense on $Q(H) \cap \Hphys^{(m)}$.
+\item $L_R$ is block-diagonal with respect to $\Ran P_{R+4} \oplus \Ran(I - P_{R+4})$ and satisfies $L_R|_{\Ran(I - P_{R+4})} = 4I$.
+\item Consequently, for every threshold $s < 4$, the untruncated eigenvalue count $N_H^{(m)}(s) := \dim \mathbf{1}_{(-\infty, s)}(H|_{\Hphys^{(m)}})$ satisfies the two-sided finite-dimensional Sylvester inertia bounds
+\begin{equation}\label{eq:two-sided-inertia}
+n_-\!\big(P_{R+4} H P_{R+4} - s P_{R+4}\big)
+\;\le\;
+N_H^{(m)}(s)
+\;\le\;
+n_-\!\big(L_R|_{\Ran P_{R+4}} - s P_{R+4}\big).
+\end{equation}
+Moreover, setting $k := n_-(L_R|_{\Ran P_{R+4}} - s P_{R+4})$, if $L_R|_{\Ran P_{R+4}} - s P_{R+4}$ is invertible (all inertia pivots nonzero), then $H|_{\Hphys^{(m)}}$ has at most $k$ eigenvalues in $(-\infty, s]$, so its $(k{+}1)$-st eigenvalue (counting with multiplicity from $1$) is \emph{strictly} greater than $s$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), let $\mathfrak{a}$ denote the closed, strictly positive quadratic form of $\Arem = H - D$ on $Q(H) \cap \Hphys^{(m)}$. For any $u \in Q(H) \cap \Hphys^{(m)}$, the linear functional $w \mapsto \mathfrak{a}(w, u)$ on the finite-dimensional space $\Ran P_R$ is represented by a unique vector $T^* u \in \Ran P_R$ (extending the Hilbert-space adjoint of $T = \Arem P_R$). Setting $v_* := G^{-1} T^* u \in \Ran P_R$ gives the Galerkin orthogonality $\mathfrak{a}(v_*, u) = \mathfrak{a}(v_*, v_*) = \langle T^* u, G^{-1} T^* u\rangle$, whence
+\[
+\langle u, (H - L_R) u\rangle = \mathfrak{a}(u, u) - \mathfrak{a}(v_*, v_*) = \mathfrak{a}(u - v_*, u - v_*) \ge 0.
+\]
+For (2), Proposition~\ref{prop:sp4}(iii) gives $\Ran T \subseteq \Ran P_{R+4}$, so $T G^{-1} T^*$ vanishes on $\Ran(I - P_{R+4})$, while $R \ge 40$ implies $D|_{\Ran(I - P_{R+4})} = 4I$.
+For (3), the lower inequality in~\eqref{eq:two-sided-inertia} is the Rayleigh--Ritz variational principle applied to the finite-dimensional trial subspace $\Ran P_{R+4} \subset \Dom(H)$: any $j$-dimensional subspace $W \subset \Ran P_{R+4}$ on which $P_{R+4} H P_{R+4} - s P_{R+4} \prec 0$ satisfies $\langle u, H u\rangle < s\|u\|^2$ for all nonzero $u \in W$ (higher-shell terms $(I - P_{R+4}) H P_{R+4}$ do not enter $\langle u, H u\rangle$ for $u \in \Ran P_{R+4}$), so $N_H^{(m)}(s) \ge j$ by min--max. The upper inequality follows from $L_R \preceq H$ and min--max, together with the fact that $L_R|_{\Ran(I - P_{R+4})} = 4I \succ sI$ contributes zero negative eigenvalues for $s < 4$. Finally, if $L_R|_{\Ran P_{R+4}} - s P_{R+4}$ is invertible with $k$ negative eigenvalues, then $L_R - sI$ has strictly positive $(k{+}1)$-st eigenvalue $\mu_{k+1}(L_R) > s$ (since its complementary block is $4I$ with $4 > s$), and min--max yields $\lambda_{k+1}(H|_{\Hphys^{(m)}}) \ge \mu_{k+1}(L_R) > s$.
+\end{proof}
+
+\section{Certified Spectrum, Symmetry Ordering, and Mass Gap}
+
+For each nonnegative sector $m = 2q \in \{0, 2, \dots, 40\}$, we construct the exact integer Gram matrix $S$ (block-diagonal in shell $K = a+b+c \le R/2 + 2$, shell size $\le 18$) and exact rational form matrix $H_{\mathrm{raw}} = S C_H$, verify exact rational symmetry $H_{\mathrm{raw}} = H_{\mathrm{raw}}^T$, perform rigorous $100$-digit Arb interval $K$-shell Cholesky orthonormalization $S_K = L_K L_K^T$ to obtain $H_{\mathrm{orth}} = L^{-1} H_{\mathrm{raw}} L^{-T}$, form the matrix $W = (\Arem)_{\mathrm{orth}} P_R$ representing $T = \Arem P_R$ and $L_R = D + W G^{-1} W^T$ in $100$-digit Arb, and certify $G \succ 0$ and the inertia counts~\eqref{eq:two-sided-inertia} via sound $100$-digit Arb $LDL^T$ factorization with symmetric diagonal pivoting (failing closed if any pivot ball contains zero).
+
+\begin{theorem}[Certified Eigenvalue Counting, Symmetry Ordering, and Mass Gap]\label{thm:main}
+Let $E_0 \le E_1 \le E_2 \le E_3 \le E_4 \le \cdots$ be the eigenvalues of $H$ on $\Hphys = L^2(\R^3\times\R^3)^{\mathrm{SO}(3)}$, counted with multiplicity. Then:
+\begin{enumerate}
+\item Exactly four eigenvalues lie in $(-\infty, 19/5]$:
+      $N_H^{(0)}(19/5) = 2$, $N_H^{(+2)}(19/5) = N_H^{(-2)}(19/5) = 1$, and $N_H^{(m)}(19/5) = 0$ for all $|m| \ge 4$, with $E_4 > 19/5 = 3.80$ strictly.
+\item The lowest four eigenvalues satisfy $2 < E_0 < \frac{9}{4} < \frac{13}{4} < E_1 = E_2 < \frac{7}{2} < E_3 < \frac{15}{4} < \frac{19}{5} < E_4$ and the certified two-sided enclosures in Table~\ref{tab:enclosures}.
+\item In particular, $E_0$ is simple ($m=0$), the first excited eigenspace is an exact $\mathrm{SO}(2)$ doublet ($m = \pm 2$), $E_3$ is a simple $\mathrm{SO}(2)$-invariant excitation ($m = 0$), and the physical mass gap satisfies
+\[
+\Delta_{\mathrm{phys}} = E_1 - E_0 \in [1.2441493304,\; 1.2441493469].
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+All $21$ nonnegative sectors $m \in \{0, 2, \dots, 40\}$ are certified by \texttt{scripts/verify\_ymqm.py} (output recorded in \texttt{certs/ymqm\_su2\_2mat\_R64\_cert.json}) with $G \succ 0$ verified in $100$-digit Arb on every sector:
+\begin{itemize}
+\item \emph{Sector $m = 0$ ($R = 64$, $\dim P_{68}^{(0)} = 324$):} Sound Arb $LDL^T$ inertia with all pivots strictly bounded away from zero certifies:
+      $n_-(L_{64} - 2.1107035522\,I) = 0$ and $n_-(H_{\mathrm{orth}} - 2.1107035525\,I) \ge 1$;
+      $n_-(L_{64} - 3.6067809844\,I) = 1$ and $n_-(H_{\mathrm{orth}} - 3.6067811308\,I) \ge 2$;
+      and $n_-(L_{64} - \frac{19}{5}\,I) = 2$ (invertible at $s = 19/5$).
+      By Theorem~\ref{thm:bazley}(3), $\Hphys^{(0)}$ has its first eigenvalue $E_0 \in [2.1107035522, 2.1107035525]$, its second eigenvalue $E_3 \in [3.6067809844, 3.6067811308]$, and its third eigenvalue strictly above $19/5$.
+\item \emph{Sectors $m = \pm 2$ ($R = 64$, $\dim P_{68}^{(2)} = 306$):} On $m = +2$, sound Arb $LDL^T$ certifies
+      $n_-(L_{64} - 3.3548528829\,I) = 0$, $n_-(H_{\mathrm{orth}} - 3.3548528991\,I) \ge 1$, and $n_-(L_{64} - \frac{19}{5}\,I) = 1$ (invertible at $s = 19/5$).
+      Hence $\Hphys^{(+2)}$ has a unique eigenvalue $E_1 \in [3.3548528829, 3.3548528991]$ in $(-\infty, 19/5]$ and its second eigenvalue is strictly above $19/5$. By unitary reflection equivalence (Proposition~\ref{prop:sp4}(ii)), $\Hphys^{(-2)}$ has the identical spectrum, giving the exact doublet $E_1 = E_2$.
+\item \emph{Sectors $4 \le |m| \le 40$ ($R = 60$, $19$ nonnegative sectors $m = 4, 6, \dots, 40$):} On every sector $m = 2q$ ($2 \le q \le 20$), sound Arb $LDL^T$ certifies $n_-(L_{60} - \frac{19}{5}\,I) = 0$ (invertible at $s = 19/5$), so $H|_{\Hphys^{(m)}} > \frac{19}{5} I$ strictly; reflection equivalence extends this to $-40 \le m \le -4$.
+\item \emph{Sectors $|m| \ge 42$:} Corollary~\ref{cor:tail} gives $H|_{\Hphys^{(m)}} \succeq (\sqrt{22} - \frac{1}{2})I > 4I > \frac{19}{5}I$.
+\end{itemize}
+Combining all sectors yields exactly $2 + 1 + 1 = 4$ eigenvalues in $(-\infty, 19/5]$, strict inequality $E_4 > 19/5$, and $\Delta_{\mathrm{phys}} = E_1 - E_0 \in [3.3548528829 - 2.1107035525,\, 3.3548528991 - 2.1107035522] = [1.2441493304,\, 1.2441493469]$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified spectral enclosures computed at $100$-decimal-digit Arb working precision ($R = 64$ on $m = 0, \pm 2$, $\dim \le 324$; mass-gap enclosure width $1.65 \times 10^{-8}$) and sector exclusion at $R = 60$ ($4 \le |m| \le 40$; all $19$ nonnegative sectors certified with $N_H^{(m)}(19/5) = 0$ and invertible $L_{60} - \frac{19}{5}I$). Sectors $|m| \ge 42$ are excluded analytically above $4$ by Corollary~\ref{cor:tail}.}
+\label{tab:enclosures}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Quantity & $\mathrm{SO}(2)$ sector & Mult. & Certified lower bound & Certified upper bound \\
+\midrule
+$E_0$ & $m = 0$ & $1$ & $2.1107035522$ & $2.1107035525$ \\
+$E_1 = E_2$ & $m = \pm 2$ & $2$ & $3.3548528829$ & $3.3548528991$ \\
+$E_3$ & $m = 0$ & $1$ & $3.6067809844$ & $3.6067811308$ \\
+$\Delta_{\mathrm{phys}} = E_1 - E_0$ & $(m=\pm 2) - (m=0)$ & --- & $1.2441493304$ & $1.2441493469$ \\
+$E_4$ & all $m \in 2\Z$ & --- & $> 3.8000000000\;(19/5)$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Analytic Reduction via 6D Radial Hardy Inequality]\label{rem:hardy}
+On the $\mathrm{SO}(2)$ sector of charge $m$, every six-dimensional spherical harmonic has degree $\ell \ge |m|$, so the angular centrifugal barrier plus the 6D radial Hardy inequality gives $p^2 \ge (\ell + 2)^2 / r^2 \ge (|m| + 2)^2 / r^2$. Substituting this into the first confinement bound of Theorem~\ref{thm:confinement} yields
+\[
+H|_{\Hphys^{(m)}} \succeq \inf_{r > 0}\!\left(\frac{(|m|+2)^2}{4r^2} + \frac{r}{2}\right) I = \frac{3}{4}(|m|+2)^{2/3} I.
+\]
+Already at $|m| = 10$ this gives $H|_{\Hphys^{(m)}} \succeq \frac{3}{4}\cdot 12^{2/3} I \approx 3.9311 I > \frac{19}{5}I$, which analytically excludes all $|m| \ge 10$ and reduces the essential numerical certification to the five nonnegative sectors $m \in \{0, 2, 4, 6, 8\}$. We retain the full $|m| \le 40$ Bazley--Fox sweep in \texttt{scripts/verify\_ymqm.py} as a uniform, completely self-contained algebraic cross-check of all sectors below the oscillator-number wall $|m| \ge 42$.
+\end{remark}
+
+\begin{remark}[Three-Matrix $d=3$ Bosonic $\mathrm{SU}(2)$ YMQM]
+For the three-matrix ($d=3$) Hamiltonian
+\[
+H_3 = \frac{1}{2}\sum_{i=1}^3 (-\Delta_{x_i}) + \frac{1}{2}\sum_{1\le i < j \le 3}|x_i \times x_j|^2
+\qquad\text{on}\qquad L^2(\R^9)^{\mathrm{SO}(3)},
+\]
+splitting $\frac{1}{2}\sum_i p_i^2 = \frac{1}{4}\sum_i p_i^2 + \frac{1}{8}\sum_{i\neq j} p_i^2$ and applying $-\Delta_{x_i} + 2|x_i\times x_j|^2 \succeq 2\sqrt{2}|x_j|$ gives the exact 9D confinement bound $H_3 \succeq \frac{1}{4}p^2 + \frac{1}{\sqrt{2}}r$. However, the $\mathrm{SO}(3)$-invariant polynomial ring on three vectors has six quadratic Gram generators and one cubic determinant generator obeying $\det(x_1, x_2, x_3)^2 = \det G$, with Hilbert series $(1+t^3)/(1-t^2)^6$ (the bosonic specialization of the $N=2, d=3$ gauge-singlet generating function in~\cite[Appendix~E]{Trzetrzelewski2007}); thus the total singlet dimension through degree $2K$ is $\binom{K+6}{6} + \binom{K+4}{6} \sim 2\binom{K+6}{6}$ ($364{,}826$ at $K=20$), making $d=3$ certification a substantially larger sparse/symmetry-reduced problem left to future work.
+\end{remark}
+
+\section{Verification Scope, Trust Boundary, and Reproducibility}
+
+The companion archive contains all scripts, certificates, negative controls, and Lean~4 sources (tested on Python~3.12/3.13 with \texttt{python-flint 0.9.0} and Lean \texttt{v4.36.0}):
+\begin{itemize}
+\item \textbf{Analytical proofs on paper (Sections~2--3):} Essential self-adjointness on $C_c^\infty(\R^6)$, transverse harmonic-oscillator confinement, unbounded L\"owner--Heinz operator monotonicity, Weyl's invariant theorem on $\C^3\oplus\C^3$, and Sylvester's law of inertia linking~\eqref{eq:two-sided-inertia} to $N_H^{(m)}(s)$.
+\item \textbf{Arb Python verifier at $100$-digit working precision (\texttt{scripts/verify\_ymqm.py}):} Independently constructs the exact rational $\mathfrak{sp}(4,\R)$ action and Gram matrices, verifies charge conservation, quartic bandwidth, symmetry, and Gaussian trial energies ($9/4, 15/4$), performs rigorous Arb interval $K$-shell Cholesky and sound symmetric-pivoted $LDL^T$ inertia on $G$ and $L_R - sI$ across all $21$ nonnegative sectors $m \in \{0, 2, \dots, 40\}$ (plus $H_{\mathrm{orth}} - sI$ on the core sectors $m = 0, 2$), validates exact mathematical/metadata equality against \texttt{certs/ymqm\_su2\_2mat\_R64\_cert.json} (decoupled from version-dependent diagnostic pivot ball strings), verifies outward-rounded Figure~\ref{fig:overview} display containment, and parses the full declaration bodies in \texttt{lean/YmqmMassGap/BazleyAlgebra.lean} to reject trailing or multiline arithmetic tampering. A $37$-case negative-control suite (\texttt{scripts/test\_verify\_negative.py}) verifies fail-closed rejection of specified failure modes under \texttt{python3 -B -O}.
+\item \textbf{Zero-dependency Lean~4 companion (\texttt{lean/}, \texttt{v4.36.0}, zero Mathlib):} Checks $15$ narrow algebraic/arithmetic helper lemmas across \texttt{ConfinementThreshold}, \texttt{Sp4Algebra}, and \texttt{BazleyAlgebra} (cleared-square thresholds, $\mathfrak{sp}(4,\R)$ generator degree/charge shifts, shell-dimension evaluations, the integer-ring Bazley projection identity, and scaled-integer ordering/subtraction arithmetic \texttt{certified\_interval\_\-ordering\_arith} and \texttt{certified\_interval\_\-mass\_gap\_arith} on the externally Arb-certified rational endpoints), with an informational axiom report in \texttt{AxiomAudit.lean} confirming strictly \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Lean does not formalize unbounded Hilbert-space functional analysis, L\"owner--Heinz operator monotonicity, the Gaussian expectation-value derivations, or the Arb matrix factorizations; the continuum spectral enclosures are external inputs to the Lean arithmetic checks.
+\end{itemize}
+
+\paragraph{Authorship and AI Assistance.}
+Analytical derivations, $\mathfrak{sp}(4,\R)$ implementation, $100$-digit Arb inertia verification, Lean~4 helper formalization, and manuscript drafting were produced with AI assistance under human problem direction and oversight, supplemented by automated independent multi-model adversarial review and machine verification. A line-by-line human proof check has not yet been performed; the authors take responsibility for addressing any reported errors.
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+\end{document}

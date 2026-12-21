@@ -1,0 +1,67 @@
+{
+  "archive": "ymqm-continuum-mass-gap-v3",
+  "theorems": [
+    {
+      "id": "Thm 2.1",
+      "name": "Analytic Confinement Bound",
+      "paper_ref": "paper/main.tex#thm:confinement",
+      "lean_helper_decls": [
+        "YmqmMassGap.laplacian_bound_R6",
+        "YmqmMassGap.low_degree_positive"
+      ],
+      "scope": "Paper functional analysis (Kato essential self-adjointness, transverse 2D oscillator, unbounded Lowner-Heinz) + Lean cleared-denominator arithmetic."
+    },
+    {
+      "id": "Cor 2.2",
+      "name": "Global Strict Positivity and Analytic Sector Exclusion",
+      "paper_ref": "paper/main.tex#cor:tail",
+      "lean_helper_decls": [
+        "YmqmMassGap.oscDeg_ge_absCharge",
+        "YmqmMassGap.tail_threshold_cleared",
+        "YmqmMassGap.singlet_tail_threshold",
+        "YmqmMassGap.high_charge_excluded",
+        "YmqmMassGap.global_A_strict_margin"
+      ],
+      "scope": "Commuting spectral projection D = 4(I - P_40) + Lean cleared-square threshold helpers."
+    },
+    {
+      "id": "Prop 3.1",
+      "name": "Pure-Integer sp(4, R) Action and Quartic Bandwidth",
+      "paper_ref": "paper/main.tex#prop:sp4",
+      "lean_helper_decls": [
+        "YmqmMassGap.hkin_conserves_charge",
+        "YmqmMassGap.V_product_conserves_charge",
+        "YmqmMassGap.quartic_bandwidth",
+        "YmqmMassGap.sector_dims_R60",
+        "YmqmMassGap.sector_dims_R64"
+      ],
+      "python_checks": [
+        "scripts/verify_ymqm.py:verify_gaussian_trials",
+        "scripts/verify_ymqm.py:build_sector_operators"
+      ]
+    },
+    {
+      "id": "Thm 3.2",
+      "name": "Finite-Rank Perturbation Bazley-Schur Closure",
+      "paper_ref": "paper/main.tex#thm:bazley",
+      "lean_helper_decls": [
+        "YmqmMassGap.bazley_projection_identity",
+        "YmqmMassGap.bazley_monotonicity"
+      ]
+    },
+    {
+      "id": "Thm 4.1",
+      "name": "Certified Eigenvalue Counting, Symmetry Ordering, and Mass Gap",
+      "paper_ref": "paper/main.tex#thm:main",
+      "cert_file": "certs/ymqm_su2_2mat_R64_cert.json",
+      "python_checks": [
+        "scripts/verify_ymqm.py:run_certification",
+        "scripts/test_verify_negative.py"
+      ],
+      "lean_helper_decls": [
+        "YmqmMassGap.certified_interval_ordering_arith",
+        "YmqmMassGap.certified_interval_mass_gap_arith"
+      ]
+    }
+  ]
+}
